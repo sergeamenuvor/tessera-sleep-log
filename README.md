@@ -2,7 +2,9 @@
 
 A plugin for [Tessera](https://github.com/MaxGramser/homeassistant_espscreen) touch screens that shows when your child
 fell asleep and woke up, logged with any button in Home Assistant. The tile says asleep or awake, since when and for
-how long; a larger tile also lists the last sleeps. A tap opens the last 7 days as bars, each row from noon to noon,
+how long; a larger tile also lists the last stretches, purple for asleep and yellow for awake. A tap opens every
+stretch of a day with its times and length, newest first; the arrows go to other days. A stretch stands on the day it
+began, so a night stands on the evening before. The key **7 days** shows the week as bars, each row from noon to noon,
 with the hours slept. In English and German.
 
 ## Set up

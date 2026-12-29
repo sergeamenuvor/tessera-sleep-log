@@ -1,5 +1,7 @@
 {
-  "_meta": { "name": "Deutsch" },
+  "_meta": {
+    "name": "Deutsch"
+  },
   "screen": {
     "asleep": "Schläft",
     "awake": "Wach",
@@ -8,13 +10,15 @@
     "choose": "Schlafprotokoll wählen",
     "waiting": "Warten",
     "hm": "{h} Std. {m} Min.",
-    "min": "{m} Min."
+    "min": "{m} Min.",
+    "week": "7 Tage"
   },
   "app": {
     "name": "Schlafprotokoll",
     "summary": "Wann dein Kind eingeschlafen und aufgewacht ist, per Taster in Home Assistant.",
     "tile_name": "Schlafprotokoll",
     "tile_example": "Schläft seit 19:42",
-    "card_name": "Letzte 7 Tage"
+    "card_name": "Letzte 7 Tage",
+    "legs_name": "Schlaf- und Wachzeiten"
   }
 }

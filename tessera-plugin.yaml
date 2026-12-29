@@ -1,7 +1,7 @@
 # Sleep log: when a child fell asleep and woke up, from sensor.sleep_log in Home Assistant.
 id: sleep_log
-version: 0.1.0
-api: "0.9"
+version: 0.2.0
+api: "0.12"
 icon: sleep
 maintainer: sergeamenuvor
 license: MIT
@@ -27,4 +27,5 @@ tiles:
     preview: { title: "{name}", value: "{state}" }
 
 cards:
+  - { id: legs, name: legs_name }
   - { id: week, name: card_name }

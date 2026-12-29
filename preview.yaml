@@ -19,4 +19,5 @@ states:
     state: awake
     attributes: { friendly_name: Sleep log, starts: [], ends: [] }
 cards:
+  - { card: legs, entity: sensor.sleep_log }
   - { card: week, entity: sensor.sleep_log }
