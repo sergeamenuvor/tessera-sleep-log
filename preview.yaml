@@ -7,8 +7,8 @@ states:
     state: asleep
     attributes:
       friendly_name: Sleep log
-      starts: ["{epoch-134m}", "{epoch-9h}", "{epoch-25h}", "{epoch-33h}", "{epoch-50h}", "{epoch-57h}", "{epoch-74h}", "{epoch-81h}", "{epoch-98h}", "{epoch-122h}", "{epoch-129h}", "{epoch-146h}"]
-      ends: [null, "{epoch-7h}", "{epoch-15h}", "{epoch-31h}", "{epoch-39h}", "{epoch-55h}", "{epoch-63h}", "{epoch-80h}", "{epoch-87h}", "{epoch-111h}", "{epoch-127h}", "{epoch-135h}"]
+      starts: ["{epoch-108m}", "{epoch-540m}", "{epoch-1560m}", "{epoch-1740m}", "{epoch-1970m}", "{epoch-2185m}", "{epoch-2965m}", "{epoch-3435m}", "{epoch-4420m}", "{epoch-4830m}", "{epoch-5040m}", "{epoch-5875m}", "{epoch-6285m}", "{epoch-7275m}", "{epoch-7750m}", "{epoch-8750m}", "{epoch-9145m}", "{epoch-10185m}"]
+      ends: [null, "{epoch-430m}", "{epoch-875m}", "{epoch-1705m}", "{epoch-1890m}", "{epoch-2145m}", "{epoch-2330m}", "{epoch-3325m}", "{epoch-3740m}", "{epoch-4735m}", "{epoch-5000m}", "{epoch-5220m}", "{epoch-6195m}", "{epoch-6640m}", "{epoch-7660m}", "{epoch-8065m}", "{epoch-9050m}", "{epoch-9525m}"]
   sensor.sleep_awake:
     state: awake
     attributes:
@@ -19,5 +19,4 @@ states:
     state: awake
     attributes: { friendly_name: Sleep log, starts: [], ends: [] }
 cards:
-  - { card: legs, entity: sensor.sleep_log }
   - { card: week, entity: sensor.sleep_log }
