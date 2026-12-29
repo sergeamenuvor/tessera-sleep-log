@@ -1,0 +1,22 @@
+tiles:
+  - { tile: log, name: Mia, entity: sensor.sleep_log }
+  - { tile: log, name: Awake, entity: sensor.sleep_awake, sizes: [1x1, 2x1, 2x2] }
+  - { tile: log, name: New, entity: sensor.sleep_new, sizes: [1x1, 2x1] }
+states:
+  sensor.sleep_log:
+    state: asleep
+    attributes:
+      friendly_name: Sleep log
+      starts: ["{epoch-134m}", "{epoch-9h}", "{epoch-25h}", "{epoch-33h}", "{epoch-50h}", "{epoch-57h}", "{epoch-74h}", "{epoch-81h}", "{epoch-98h}", "{epoch-122h}", "{epoch-129h}", "{epoch-146h}"]
+      ends: [null, "{epoch-7h}", "{epoch-15h}", "{epoch-31h}", "{epoch-39h}", "{epoch-55h}", "{epoch-63h}", "{epoch-80h}", "{epoch-87h}", "{epoch-111h}", "{epoch-127h}", "{epoch-135h}"]
+  sensor.sleep_awake:
+    state: awake
+    attributes:
+      friendly_name: Sleep log
+      starts: ["{epoch-12h}", "{epoch-19h}", "{epoch-36h}"]
+      ends: ["{epoch-45m}", "{epoch-17h}", "{epoch-25h}"]
+  sensor.sleep_new:
+    state: awake
+    attributes: { friendly_name: Sleep log, starts: [], ends: [] }
+cards:
+  - { card: week, entity: sensor.sleep_log }

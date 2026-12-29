@@ -1,0 +1,30 @@
+# Sleep log: when a child fell asleep and woke up, from sensor.sleep_log in Home Assistant.
+id: sleep_log
+version: 0.1.0
+api: "0.9"
+icon: sleep
+maintainer: sergeamenuvor
+license: MIT
+stage: beta
+topics: [home]
+requires:
+  esphome: 2026.6.2
+boards: any
+flash_kb: 16
+
+tiles:
+  - id: log
+    name: tile_name
+    icon: sleep
+    sizes: { min: 1x1, max: 4x4, full: true }
+    memory: 2600
+    domains: [sensor]
+    has_attributes: [starts, ends]
+    fields:
+      starts: { path: "starts[*]", as: numbers }
+      ends: { path: "ends[*]", as: numbers }
+    example: tile_example
+    preview: { title: "{name}", value: "{state}" }
+
+cards:
+  - { id: week, name: card_name }

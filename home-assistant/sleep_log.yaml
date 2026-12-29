@@ -1,0 +1,96 @@
+# Sleep log: the Home Assistant side. Save as /config/packages/sleep_log.yaml
+#
+# Run these scripts from your button's automation:
+#   script.sleep_log_toggle   asleep <-> awake (one press)
+#   script.sleep_log_undo     take the last press back
+#   script.sleep_log_asleep   log "asleep" (does nothing if already asleep)
+#   script.sleep_log_awake    log "awake"  (does nothing if already awake)
+# All but undo take an optional "minutes_ago" for a press that came late.
+#
+# sensor.sleep_log holds the log: its state is asleep/awake, and its attributes "starts" and "ends" list the last
+# 60 sleeps, newest first, in seconds since 1970. Keep that entity id; the templates below read it.
+
+script:
+  sleep_log_toggle:
+    alias: "Sleep log: asleep or awake"
+    icon: mdi:sleep
+    mode: queued
+    fields: &late
+      minutes_ago:
+        name: Minutes ago
+        description: How long ago it happened.
+        default: 0
+        selector: { number: { min: 0, max: 720, unit_of_measurement: min } }
+    sequence:
+      - event: sleep_log
+        event_data: { what: toggle, minutes_ago: "{{ minutes_ago | default(0) | int(0) }}" }
+  sleep_log_asleep:
+    alias: "Sleep log: fell asleep"
+    icon: mdi:weather-night
+    mode: queued
+    fields: *late
+    sequence:
+      - event: sleep_log
+        event_data: { what: asleep, minutes_ago: "{{ minutes_ago | default(0) | int(0) }}" }
+  sleep_log_awake:
+    alias: "Sleep log: woke up"
+    icon: mdi:weather-sunny
+    mode: queued
+    fields: *late
+    sequence:
+      - event: sleep_log
+        event_data: { what: awake, minutes_ago: "{{ minutes_ago | default(0) | int(0) }}" }
+  sleep_log_undo:
+    alias: "Sleep log: undo last press"
+    icon: mdi:undo
+    mode: queued
+    sequence:
+      - event: sleep_log
+        event_data: { what: undo }
+
+template:
+  - triggers:
+      - trigger: event
+        event_type: sleep_log
+      # Neither of these changes the log; they give a new sensor its first state.
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+    variables:
+      starts: "{{ state_attr('sensor.sleep_log', 'starts') or [] }}"
+      ends: "{{ state_attr('sensor.sleep_log', 'ends') or [] }}"
+      asleep: "{{ starts | count > 0 and ends[0] is none }}"
+      asked: "{{ trigger.event.data.what if trigger.platform == 'event' and trigger.event.event_type == 'sleep_log' else 'nothing' }}"
+      what: >-
+        {% if asked == 'toggle' %}{{ 'awake' if asleep else 'asleep' }}
+        {% elif asked == 'undo' and starts | count > 0 %}undo
+        {% elif asked == 'asleep' and not asleep %}asleep
+        {% elif asked == 'awake' and asleep %}awake
+        {% else %}nothing{% endif %}
+      at: >-
+        {% set late = trigger.event.data.minutes_ago | default(0) | int(0) if asked != 'nothing' else 0 %}
+        {{ (now().timestamp() - late * 60) | int }}
+      new_starts: >-
+        {% if what == 'asleep' %}{{ ([at] + starts)[:60] }}
+        {% elif what == 'undo' and asleep %}{{ starts[1:] }}
+        {% else %}{{ starts }}{% endif %}
+      new_ends: >-
+        {% if what == 'asleep' %}{{ ([none] + ends)[:60] }}
+        {% elif what == 'awake' %}{{ [[at, starts[0]] | max] + ends[1:] }}
+        {% elif what == 'undo' and asleep %}{{ ends[1:] }}
+        {% elif what == 'undo' %}{{ [none] + ends[1:] }}
+        {% else %}{{ ends }}{% endif %}
+    sensor:
+      - name: Sleep log
+        unique_id: sleep_log
+        default_entity_id: sensor.sleep_log
+        device_class: enum
+        icon: "{{ 'mdi:sleep' if new_starts | count > 0 and new_ends[0] is none else 'mdi:weather-sunny' }}"
+        state: "{{ 'asleep' if new_starts | count > 0 and new_ends[0] is none else 'awake' }}"
+        attributes:
+          options: "{{ ['asleep', 'awake'] }}"
+          fell_asleep: "{{ (new_starts[0] | timestamp_local) if new_starts | count > 0 else none }}"
+          woke_up: "{{ (new_ends | select('number') | first | timestamp_local) if new_ends | select('number') | list | count > 0 else none }}"
+          starts: "{{ new_starts }}"
+          ends: "{{ new_ends }}"

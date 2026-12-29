@@ -1,0 +1,20 @@
+{
+  "_meta": { "name": "English" },
+  "screen": {
+    "asleep": "Asleep",
+    "awake": "Awake",
+    "now": "now",
+    "none": "No sleep yet",
+    "choose": "Choose the sleep log",
+    "waiting": "Waiting",
+    "hm": "{h} h {m} min",
+    "min": "{m} min"
+  },
+  "app": {
+    "name": "Sleep log",
+    "summary": "When your child fell asleep and woke up, from a button in Home Assistant.",
+    "tile_name": "Sleep log",
+    "tile_example": "Asleep since 19:42",
+    "card_name": "Last 7 days"
+  }
+}
