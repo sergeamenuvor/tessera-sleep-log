@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+- The tile says more: how long last night was, today's naps, the sleep of the last 24 hours, and a bar of those hours.
+- The 7 days have the times inside slimmer bars, and a legend. A nap too short for its times is drawn a little wider.
+
 ## 0.3.0
 - The tile is as it was in 0.1.0, and a tap opens the last 7 days as bars again.
 - The bars now fill the whole screen, with the times of every sleep under its bar.

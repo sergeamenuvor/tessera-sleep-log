@@ -1,5 +1,7 @@
 {
-  "_meta": { "name": "English" },
+  "_meta": {
+    "name": "English"
+  },
   "screen": {
     "asleep": "Asleep",
     "awake": "Awake",
@@ -8,7 +10,11 @@
     "choose": "Choose the sleep log",
     "waiting": "Waiting",
     "hm": "{h} h {m} min",
-    "min": "{m} min"
+    "min": "{m} min",
+    "total": "Hours asleep",
+    "night": "Last night",
+    "naps": "Naps today",
+    "last24": "Last 24 h"
   },
   "app": {
     "name": "Sleep log",

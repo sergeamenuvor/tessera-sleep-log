@@ -1,5 +1,7 @@
 {
-  "_meta": { "name": "Deutsch" },
+  "_meta": {
+    "name": "Deutsch"
+  },
   "screen": {
     "asleep": "Schläft",
     "awake": "Wach",
@@ -8,7 +10,11 @@
     "choose": "Schlafprotokoll wählen",
     "waiting": "Warten",
     "hm": "{h} Std. {m} Min.",
-    "min": "{m} Min."
+    "min": "{m} Min.",
+    "total": "Stunden Schlaf",
+    "night": "Letzte Nacht",
+    "naps": "Schläfchen",
+    "last24": "Letzte 24 Std."
   },
   "app": {
     "name": "Schlafprotokoll",

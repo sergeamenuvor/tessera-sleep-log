@@ -1,9 +1,14 @@
 # Sleep log
 
 A plugin for [Tessera](https://github.com/MaxGramser/homeassistant_espscreen) touch screens that shows when your child
-fell asleep and woke up, logged with any button in Home Assistant. The tile says asleep or awake, since when and for
-how long; a larger tile also lists the last sleeps. A tap opens the last 7 days as bars over the whole screen, each row from noon to noon, with
-the times of every sleep and the hours slept. In English and German.
+fell asleep and woke up, logged with any button in Home Assistant. The tile says asleep or awake, since when and for how
+long. With more room it also shows how long last night was, today's naps, the sleep of the last 24 hours with a bar of
+those hours (now is at the right), and the last sleeps. A sleep that began between 6:00 and 18:00 counts as a nap, any
+other as the night's.
+
+A tap opens the last 7 days as bars over the whole screen, each row from noon to noon, with the times in every bar and
+the hours slept. A nap too short for its times is drawn a little wider; the times and the hours are exact. In English
+and German.
 
 ## Set up
 

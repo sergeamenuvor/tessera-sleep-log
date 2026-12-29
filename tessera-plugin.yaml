@@ -1,6 +1,6 @@
 # Sleep log: when a child fell asleep and woke up, from sensor.sleep_log in Home Assistant.
 id: sleep_log
-version: 0.3.0
+version: 0.4.0
 api: "0.9"
 icon: sleep
 maintainer: sergeamenuvor
