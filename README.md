@@ -6,9 +6,10 @@ long. With more room it also shows how long last night was, today's naps, the sl
 those hours (now is at the right), and the last sleeps. A sleep that began between 6:00 and 18:00 counts as a nap, any
 other as the night's.
 
-A tap opens the last 7 days as bars over the whole screen, each row from noon to noon, with the times in every bar and
-the hours slept. A nap too short for its times is drawn a little wider; the times and the hours are exact. In English
-and German.
+A tap opens the last 7 days as bars over the whole screen, each row from midnight to midnight, with the times in the bars
+and the hours slept that day. A night is cut at midnight: its evening bar has the time it began, its morning bar the time
+it ended. A nap too short for its times is drawn a little wider, and bars may move aside where a day is full; the times
+and the hours are exact. In English and German.
 
 ## Set up
 

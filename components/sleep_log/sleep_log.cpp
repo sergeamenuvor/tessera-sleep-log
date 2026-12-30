@@ -43,10 +43,10 @@ static std::string short_length(uint32_t seconds) {
   return out;
 }
 
-// The noon at or before a moment, on the screen's own clock.
-static uint32_t noon_before(uint32_t at) {
+// The full hour, such as 12 for noon, at or before a moment, on the screen's own clock.
+static uint32_t hour_before(uint32_t at, int hour) {
   const tessera::LocalTime t = tessera::local_time(at);
-  const int32_t past = (t.hour - 12) * 3600 + t.minute * 60 + t.second;
+  const int32_t past = (t.hour - hour) * 3600 + t.minute * 60 + t.second;
   return at - static_cast<uint32_t>(past >= 0 ? past : past + static_cast<int32_t>(DAY));
 }
 
@@ -208,7 +208,7 @@ class LogTile : public tessera::Tile {
   // began before 18:00 is a nap, a later one is the night's.
   void numbers(uint32_t now) {
     const bool shown = known_ && now && !sleeps_.empty();
-    const uint32_t noon = noon_before(now), six = now - noon >= DAY * 3 / 4 ? noon + DAY * 3 / 4 : noon - DAY / 4;
+    const uint32_t six = hour_before(now, 6);
     uint32_t night = 0, naps = 0, last = 0;
     int count = 0, used = 0;
     if (shown)
@@ -319,7 +319,7 @@ class LogTile : public tessera::Tile {
   Row rows_[MAX_ROWS];
 };
 
-// ---- The card: the last 7 days over the whole glass, a row from noon to noon, each sleep a bar with its times ----
+// ---- The card: the last 7 days over the whole glass, a row from midnight to midnight, each sleep a bar with its times ----
 class WeekCard : public tessera::Card {
  public:
   explicit WeekCard(const SleepLog *plugin) : plugin_(plugin) {}
@@ -338,6 +338,14 @@ class WeekCard : public tessera::Card {
     for (auto &hour : hours_) {
       hour = ui::label(c.parent, Font::BODY, theme::MUTED);
       lv_obj_set_y(hour, 0);
+    }
+    for (auto &thin : lines_) {
+      thin = ui::block(c.parent, theme::MUTED);
+      lv_obj_set_style_radius(thin, 0, 0);
+      lv_obj_set_style_opa(thin, LV_OPA_40, 0);
+      lv_obj_set_size(thin, 1, step_ * DAYS + ui::px(2));
+      lv_obj_set_pos(thin, track_x_, top_ - ui::px(2));
+      lv_obj_add_flag(thin, LV_OBJ_FLAG_HIDDEN);
     }
     // The legend at the foot: the colours, and what the number at the right is.
     const int y = c.height - line, box = line * 2 / 3;
@@ -386,18 +394,12 @@ class WeekCard : public tessera::Card {
   void on_tick(uint32_t now) override {
     if (!now || now / 60 == minute_) return;
     minute_ = now / 60;
-    uint32_t from = noon_before(now), to = from + DAY;
-    for (int i = 0; i < 3; ++i) {  // 18:00, 00:00 and 06:00
-      const std::string words = tessera::clock_text(from + DAY / 4 * (i + 1));
-      const int w = ui::text_width(words, Font::BODY) + 2;
-      lv_obj_set_width(hours_[i], w);
-      lv_obj_set_x(hours_[i], track_x_ + track_w_ * (i + 1) / 4 - w / 2);
-      ui::set_text(hours_[i], words);
-    }
+    uint32_t from = hour_before(now, 0), to = from + DAY;
+    hours(from);
     for (Day &d : days_) {
       find(d, from, to, now);
       to = from;
-      from = noon_before(from - 1);  // also right over a change to or from summer time
+      from = hour_before(from - 1, 0);  // also right over a change to or from summer time
     }
     for (Day &d : days_) paint(d);
   }
@@ -405,6 +407,7 @@ class WeekCard : public tessera::Card {
   void on_theme() override {
     for (auto *l : hours_) ui::set_color(l, theme::MUTED);
     for (auto *l : legend_) ui::set_color(l, theme::MUTED);
+    for (auto *l : lines_) ui::set_fill(l, tessera::Tone::NORMAL, theme::MUTED);
     for (int i = 0; i < 2; ++i) ui::set_fill(keys_[i], tessera::Tone::NORMAL, i ? theme::TRACK : theme::MARK_PURPLE);
     for (Day &d : days_) {
       ui::set_color(d.label, theme::MUTED);
@@ -416,17 +419,51 @@ class WeekCard : public tessera::Card {
 
  private:
   static constexpr int DAYS = 7, BARS = 6;
-  // A sleep's part in a row, in pixels, and its times; no times where most of the sleep is in the row beside it.
+  // A sleep's part in a row, in pixels, and its times; a night cut at midnight has only the time of this day.
   struct Part {
     int x, w;
     uint32_t start, end;
-    bool named;
+    bool begins, ends;
   };
   struct Day {
     lv_obj_t *label{}, *track{}, *total{}, *bars[BARS]{}, *times[BARS]{}, *ends[BARS]{};
     Part parts[BARS];
     int y = 0, used = 0;
   };
+
+  // The hours over the rows, noon in the middle: every second hour, as "02:00" or "02" where that is too wide, else
+  // fewer. A thin line goes down from each.
+  void hours(uint32_t midnight) {
+    auto word = [&](int hour, bool brief) {
+      const std::string words = tessera::clock_text(midnight + hour * 3600);
+      return brief && words.size() == 5 ? words.substr(0, 2) : words;
+    };
+    struct Form {
+      int step;
+      bool brief;
+    };
+    Form form{6, false};
+    for (const Form &f : {Form{2, false}, Form{2, true}, Form{3, false}, Form{3, true}, Form{4, false}, Form{6, false}})
+      if (ui::text_width(word(12, f.brief), Font::BODY) + ui::px(ui::large() ? 8 : 5) <= track_w_ * f.step / 24) {
+        form = f;
+        break;
+      }
+    for (int i = 0; i < HOURS; ++i) {
+      const int hour = i * form.step;
+      const bool shown = hour <= 24;
+      const std::string words = shown ? word(hour, form.brief) : "";
+      const int w = ui::text_width(words, Font::BODY) + 2, x = track_x_ + track_w_ * hour / 24;
+      ui::set_text(hours_[i], words);
+      if (!shown) {
+        lv_obj_add_flag(lines_[i], LV_OBJ_FLAG_HIDDEN);
+        continue;
+      }
+      lv_obj_set_width(hours_[i], w);
+      lv_obj_set_x(hours_[i], x - w / 2);
+      lv_obj_set_x(lines_[i], std::min(x, track_x_ + track_w_ - 1));
+      lv_obj_remove_flag(lines_[i], LV_OBJ_FLAG_HIDDEN);
+    }
+  }
 
   // A word of the legend; gives its width.
   int legend(lv_obj_t *parent, int i, const std::string &words, int x, int y) {
@@ -449,13 +486,13 @@ class WeekCard : public tessera::Card {
       if (b <= a) continue;
       total += b - a;
       if (d.used == BARS) continue;
-      const uint32_t before = since(s.start, from), after = since(to, end);
       Part &p = d.parts[d.used++];
       p.x = static_cast<int>(static_cast<uint64_t>(a - from) * track_w_ / (to - from));
       p.w = std::max(2, static_cast<int>(static_cast<uint64_t>(b - a) * track_w_ / (to - from)));
       p.start = s.start;
       p.end = s.end;
-      p.named = b - a >= before && b - a > after;
+      p.begins = s.start >= from;
+      p.ends = end <= to;
     }
     std::reverse(d.parts, d.parts + d.used);
     ui::set_text(d.total, total ? short_length(total) : "-");
@@ -463,13 +500,18 @@ class WeekCard : public tessera::Card {
 
   std::string end_text(const Part &p) const { return p.end ? tessera::clock_text(p.end) : std::string(plugin_->text("now")); }
 
+  // "12:30 - 14:20", or the one time there is: a night cut at midnight has its start or its end.
+  static std::string one_line(const std::string &start, const std::string &end) {
+    return start.empty() ? end : end.empty() ? start : start + " - " + end;
+  }
+
   // Each sleep a bar with its times inside: side by side where they fit, else the end under the start. A bar too short
   // for its times is drawn as wide as they need, and moves aside where two would touch.
   void paint(Day &d) {
     // Two thirds of the row, and at least two lines of times where the row has them.
     const int least = 2 * ui::line_height(Font::BODY) + 2, most = step_ - 2;
     const int bar_h = std::min(most, std::max(step_ * 2 / 3, least <= most ? least : ui::line_height(Font::BODY) + 2));
-    const int room = ui::px(ui::large() ? 5 : 2), gap = ui::px(ui::large() ? 4 : 2);
+    int room = ui::px(ui::large() ? 5 : 2), gap = ui::px(ui::large() ? 4 : 2);
     lv_obj_set_size(d.track, track_w_, bar_h);
     lv_obj_set_pos(d.track, track_x_, d.y + (step_ - bar_h) / 2);
     Font face = Font::BODY;
@@ -480,20 +522,40 @@ class WeekCard : public tessera::Card {
       }
     const int line = ui::line_height(face);
     const bool two = 2 * line <= bar_h;
-    int x[BARS]{}, w[BARS]{}, all = 0;
+    // A night's start stands at the left end of its evening, its end at the right end of its morning.
+    int side = ui::px(ui::large() ? 10 : 5);
+    int x[BARS]{}, w[BARS]{}, needs[BARS]{}, all = 0;
     bool stacked[BARS]{};
-    for (int i = 0; i < d.used; ++i) {
-      const Part &p = d.parts[i];
-      w[i] = p.w;
-      if (p.named) {
-        const int start = ui::text_width(tessera::clock_text(p.start), face), end = ui::text_width(end_text(p), face);
-        const int whole = ui::text_width(tessera::clock_text(p.start) + " - " + end_text(p), face);
-        stacked[i] = two && whole + 2 * room > p.w;
-        w[i] = std::max(p.w, (stacked[i] ? std::max(start, end) : whole) + 2 * room);
+    std::string starts[BARS], ends[BARS];
+    // Where a day has more than fits, the times stand closer; in rows of one line its naps then only say when they began.
+    for (bool tight : {false, true}) {
+      const bool brief = tight && !two;
+      if (tight) room = side = gap = 2;
+      all = 0;
+      for (int i = 0; i < d.used; ++i) {
+        const Part &p = d.parts[i];
+        const bool nap = p.begins && p.ends;
+        starts[i] = p.begins ? tessera::clock_text(p.start) : "";
+        ends[i] = p.ends && !(brief && nap) ? end_text(p) : "";
+        w[i] = p.w;
+        needs[i] = 2;
+        if (nap || p.begins || p.ends) {
+          stacked[i] = two && nap && ui::text_width(starts[i] + " - " + ends[i], face) + 2 * room > p.w;
+          const int need = stacked[i] ? std::max(ui::text_width(starts[i], face), ui::text_width(ends[i], face))
+                                      : ui::text_width(one_line(starts[i], ends[i]), face);
+          needs[i] = need + 2 * (nap ? room : side);
+          w[i] = std::max(p.w, needs[i]);
+        }
+        all += w[i] + (i ? gap : 0);
       }
-      all += w[i] + (i ? gap : 0);
+      if (all <= track_w_) break;
     }
-    if (all > track_w_ && d.used) *std::max_element(w, w + d.used) -= all - track_w_;
+    // What is still too much comes off the long bars, down to what their times need.
+    for (int i = 0; i < d.used && all > track_w_; ++i) {
+      const int off = std::min(all - track_w_, w[i] - needs[i]);
+      w[i] -= off;
+      all -= off;
+    }
     int edge = 0;
     for (int i = 0; i < d.used; ++i) {
       x[i] = std::max(edge, d.parts[i].x + (d.parts[i].w - w[i]) / 2);
@@ -517,12 +579,13 @@ class WeekCard : public tessera::Card {
       const int top = (bar_h - line * (stacked[i] ? 2 : 1)) / 2;
       for (lv_obj_t *l : {d.times[i], d.ends[i]}) {
         ui::set_font(l, face);
-        lv_obj_set_width(l, bar_w);
-        lv_obj_set_pos(l, 0, l == d.times[i] ? top : top + line);
+        const bool cut = p.begins != p.ends;
+        lv_obj_set_style_text_align(l, !cut ? LV_TEXT_ALIGN_CENTER : p.begins ? LV_TEXT_ALIGN_LEFT : LV_TEXT_ALIGN_RIGHT, 0);
+        lv_obj_set_width(l, cut ? std::max(1, bar_w - 2 * side) : bar_w);
+        lv_obj_set_pos(l, cut ? side : 0, l == d.times[i] ? top : top + line);
       }
-      const std::string start = tessera::clock_text(p.start);
-      ui::set_text(d.times[i], !p.named ? "" : stacked[i] ? start : start + " - " + end_text(p));
-      ui::set_text(d.ends[i], p.named && stacked[i] ? end_text(p) : "");
+      ui::set_text(d.times[i], stacked[i] ? starts[i] : one_line(starts[i], ends[i]));
+      ui::set_text(d.ends[i], stacked[i] ? ends[i] : "");
     }
   }
 
@@ -531,7 +594,8 @@ class WeekCard : public tessera::Card {
   uint32_t minute_ = 0;
   Font words_ = Font::BODY;
   int width_ = 0, top_ = 0, step_ = 0, track_x_ = 0, track_w_ = 0;
-  lv_obj_t *hours_[3]{}, *keys_[2]{}, *legend_[3]{};
+  static constexpr int HOURS = 13;
+  lv_obj_t *hours_[HOURS]{}, *lines_[HOURS]{}, *keys_[2]{}, *legend_[3]{};
   Day days_[DAYS];
 };
 

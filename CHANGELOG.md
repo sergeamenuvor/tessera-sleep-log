@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0
+- The rows of the 7 days go from midnight to midnight, with noon in the middle and more hours over them.
+- A night has the time it began at the left of its evening bar, and the time it ended at the right of its morning bar.
+- The hours at the right count each calendar day.
+
 ## 0.4.0
 - The tile says more: how long last night was, today's naps, the sleep of the last 24 hours, and a bar of those hours.
 - The 7 days have the times inside slimmer bars, and a legend. A nap too short for its times is drawn a little wider.
